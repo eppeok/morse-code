@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2306090f'/%3E%3Ctext x='16' y='23' font-family='system-ui' font-size='21' font-weight='900' text-anchor='middle' fill='%233b82f6'%3EE%3C/text%3E%3C/svg%3E"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Morse Code Translator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#06090f;--card:#0c1220;--border:#1a2840;--text:#e2e8f0;--dim:#64748b;--sub:#94a3b8;--blue:#3b82f6;--green:#22c55e;--yellow:#f59e0b;--purple:#a78bfa}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+#stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.star{position:absolute;border-radius:50%;background:#fff;animation:twinkle var(--d,3s) var(--delay,0s) infinite alternate}
+@keyframes twinkle{from{opacity:.1}to{opacity:.6}}
+nav{position:sticky;top:0;z-index:100;background:#06090fee;backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 20px;display:flex;align-items:center;gap:10px;height:56px}
+.nav-back{font-size:.8rem;font-weight:700;color:var(--dim);text-decoration:none;padding:5px 12px;border:1px solid var(--border);border-radius:20px;transition:color .2s}
+.nav-back:hover{color:var(--text)}
+.nav-title{font-size:1.1rem;font-weight:900;color:var(--yellow)}
+.page{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:36px 20px}
+h1{font-size:2rem;font-weight:900;margin-bottom:6px}
+.sub{color:var(--sub);margin-bottom:28px}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:24px}
+.tab{padding:10px 20px;border:none;background:transparent;color:var(--sub);font-weight:700;font-size:.9rem;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s}
+.tab.active{color:var(--yellow);border-bottom-color:var(--yellow)}
+
+/* Translator panel */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px;margin-bottom:20px}
+.panel-label{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:var(--dim);margin-bottom:10px}
+textarea{background:#111827;border:1px solid var(--border);color:#fff;border-radius:12px;padding:14px;font-size:1rem;width:100%;outline:none;resize:vertical;font-family:'Segoe UI',system-ui,sans-serif;min-height:90px;transition:border-color .2s}
+textarea:focus{border-color:var(--yellow)}
+.morse-output{background:#111827;border:1px solid var(--border);border-radius:12px;padding:14px;min-height:90px;font-family:'Courier New',monospace;font-size:1.1rem;color:var(--yellow);letter-spacing:2px;word-break:break-word;line-height:1.8}
+
+/* Beep controls */
+.beep-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.beep-btn{padding:11px 24px;border-radius:50px;border:none;font-weight:700;font-size:.9rem;cursor:pointer;transition:all .2s}
+.beep-btn.play{background:linear-gradient(135deg,var(--yellow),#f97316);color:#000}
+.beep-btn.stop{background:var(--card);border:1px solid var(--border);color:var(--text)}
+.beep-btn:hover{transform:scale(1.04)}
+.speed-label{font-size:.8rem;color:var(--dim)}
+input[type=range]{accent-color:var(--yellow);width:120px}
+
+/* Flashing light */
+.morse-light{width:60px;height:60px;border-radius:50%;background:#111827;border:3px solid var(--border);transition:background .05s,box-shadow .05s;margin-left:auto;flex-shrink:0}
+.morse-light.on{background:var(--yellow);box-shadow:0 0 24px var(--yellow),0 0 48px #f59e0b88}
+
+/* Dot/dash visual */
+.visual-morse{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:40px;margin-top:12px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--yellow)}
+.dash{width:38px;height:14px;border-radius:7px;background:var(--yellow)}
+.letter-gap{width:20px}
+.word-gap{width:40px}
+
+/* Reference table */
+.ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:16px}
+.ref-cell{background:#111827;border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+.ref-char{font-size:1.2rem;font-weight:900;color:var(--yellow)}
+.ref-morse{font-family:'Courier New',monospace;font-size:.95rem;color:var(--sub);margin-top:3px;letter-spacing:2px}
+
+/* Quiz */
+.quiz-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px;margin-bottom:16px}
+.quiz-morse{font-family:'Courier New',monospace;font-size:1.8rem;color:var(--yellow);text-align:center;letter-spacing:4px;margin:16px 0;padding:16px;background:#111827;border-radius:12px}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.choice{padding:14px;border-radius:12px;border:2px solid var(--border);background:#111827;color:var(--text);font-size:1.2rem;font-weight:900;cursor:pointer;transition:all .2s;text-align:center}
+.choice:hover{border-color:var(--yellow)}
+.choice.correct{border-color:var(--green)!important;background:#0a2015!important;color:var(--green)!important}
+.choice.wrong{border-color:#ef4444!important;background:#2a0a0a!important;color:#ef4444!important}
+.choice.reveal{border-color:var(--green)!important;background:#0a2015!important;color:var(--green)!important}
+.quiz-score{display:flex;gap:16px;margin-bottom:16px}
+.qs-chip{flex:1;background:#111827;border-radius:12px;padding:10px;text-align:center}
+.qs-num{font-size:1.4rem;font-weight:900;color:var(--yellow)}
+.qs-lbl{font-size:.68rem;color:var(--dim);text-transform:uppercase}
+.next-q{width:100%;padding:12px;border-radius:12px;border:none;background:var(--yellow);color:#000;font-weight:800;font-size:.95rem;cursor:pointer;margin-top:12px;display:none;transition:all .2s}
+.next-q:hover{filter:brightness(1.1)}
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<nav>
+  <a href="https://eppeok.github.io" class="nav-back">← All Tools</a>
+  <div class="nav-title">📡 Morse Code</div>
+</nav>
+<div class="page">
+  <h1>📡 Morse Code Translator</h1>
+  <p class="sub">Type text and hear it in real Morse code beeps. Learn the alphabet, play a quiz!</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('translate',this)">🔤 Translate</button>
+    <button class="tab" onclick="showTab('quiz',this)">❓ Quiz</button>
+    <button class="tab" onclick="showTab('reference',this)">📖 Reference</button>
+  </div>
+
+  <!-- TRANSLATE TAB -->
+  <div id="tab-translate">
+    <div class="panel">
+      <div class="panel-label">Type your text</div>
+      <textarea id="text-input" placeholder="Type anything... e.g. HELLO WORLD" oninput="translate()" maxlength="200"></textarea>
+      <div class="panel-label" style="margin-top:16px">Morse code output</div>
+      <div class="morse-output" id="morse-out">Your morse code will appear here...</div>
+      <div class="visual-morse" id="visual-morse"></div>
+      <div class="beep-row">
+        <button class="beep-btn play" onclick="playMorse()">▶ Play Beeps</button>
+        <button class="beep-btn stop" onclick="stopMorse()">⏹ Stop</button>
+        <span class="speed-label">Speed</span>
+        <input type="range" id="speed-slider" min="1" max="5" value="3" oninput="updateSpeed()"/>
+        <span class="speed-label" id="speed-label">Medium</span>
+        <div class="morse-light" id="morse-light"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-label">Or decode morse → text</div>
+      <textarea id="morse-input" placeholder="Type morse code... dots and dashes, space between letters, / between words&#10;e.g. .... . .-.. .-.. --- / .-- --- .-. .-.. -.." oninput="decode()" style="font-family:'Courier New',monospace;letter-spacing:2px"></textarea>
+      <div class="panel-label" style="margin-top:12px">Decoded text</div>
+      <div class="morse-output" id="decoded-out" style="font-family:inherit;font-size:1.2rem;color:var(--text)">Decoded text will appear here...</div>
+    </div>
+  </div>
+
+  <!-- QUIZ TAB -->
+  <div id="tab-quiz" style="display:none">
+    <div class="quiz-score">
+      <div class="qs-chip"><div class="qs-num" id="qz-score">0</div><div class="qs-lbl">Score</div></div>
+      <div class="qs-chip"><div class="qs-num" id="qz-streak">0</div><div class="qs-lbl">Streak</div></div>
+      <div class="qs-chip"><div class="qs-num" id="qz-q">1</div><div class="qs-lbl">Question</div></div>
+    </div>
+    <div class="quiz-card">
+      <div style="font-size:.75rem;font-weight:800;text-transform:uppercase;color:var(--dim);margin-bottom:8px">What letter is this morse code?</div>
+      <div class="quiz-morse" id="qz-morse">...</div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-bottom:4px">
+        <button class="beep-btn play" style="padding:8px 18px;font-size:.85rem" onclick="playQuizMorse()">▶ Hear it</button>
+        <div class="morse-light" id="qz-light" style="width:40px;height:40px;margin:0"></div>
+      </div>
+      <div class="choices" id="qz-choices"></div>
+      <button class="next-q" id="qz-next" onclick="nextQuizQ()">Next →</button>
+    </div>
+  </div>
+
+  <!-- REFERENCE TAB -->
+  <div id="tab-reference" style="display:none">
+    <div class="panel">
+      <div class="panel-label">Morse Code Alphabet</div>
+      <div class="ref-grid" id="ref-grid"></div>
+      <div style="margin-top:16px;padding:14px;background:#111827;border-radius:12px;font-size:.82rem;color:var(--sub);line-height:1.7">
+        <b style="color:var(--yellow)">How to read morse code:</b><br>
+        • A <span style="color:var(--yellow)">dot (·)</span> is a short beep<br>
+        • A <span style="color:var(--yellow)">dash (−)</span> is a long beep (3× as long)<br>
+        • Space between letters in the same word<br>
+        • Slash (/) between words<br><br>
+        <b style="color:var(--yellow)">Fun fact:</b> Morse code was invented in the 1830s and used to send messages over telegraph wires before phones existed!
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{const c=document.getElementById('stars');for(let i=0;i<60;i++){const s=document.createElement('div');s.className='star';const sz=Math.random()*2+1;s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${2+Math.random()*4}s;--delay:${Math.random()*4}s;opacity:.3`;c.appendChild(s);}})();
+
+const MORSE={
+  'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..','J':'.---',
+  'K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-',
+  'U':'..-','V':'...-','W':'.--','X':'-..-','Y':'-.--','Z':'--..',
+  '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.',
+  '.':'.-.-.-',',':'--..--','?':'..--..','!':'-.-.--'
+};
+const REVERSE=Object.fromEntries(Object.entries(MORSE).map(([k,v])=>[v,k]));
+
+let audioCtx=null, stopFlag=false, qzScore=0, qzStreak=0, qzQ=0, qzAns='', baseUnit=80;
+const speedLabels=['Slow','Slow+','Medium','Fast','Very Fast'];
+const speedUnits=[160,120,80,50,30];
+
+function getCtx(){if(!audioCtx||audioCtx.state==='closed') audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+
+function updateSpeed(){const v=document.getElementById('speed-slider').value-1;baseUnit=speedUnits[v];document.getElementById('speed-label').textContent=speedLabels[v];}
+
+function textToMorse(text){
+  return text.toUpperCase().split('').map(ch=>{
+    if(ch===' ') return '/';
+    return MORSE[ch]||'';
+  }).filter(x=>x!=='').join(' ');
+}
+
+function translate(){
+  const text=document.getElementById('text-input').value;
+  const morse=textToMorse(text);
+  document.getElementById('morse-out').textContent=morse||'Your morse code will appear here...';
+  renderVisual(morse);
+}
+
+function renderVisual(morse){
+  const el=document.getElementById('visual-morse');
+  el.innerHTML='';
+  if(!morse) return;
+  morse.split(' ').forEach(token=>{
+    if(token==='/'){const g=document.createElement('div');g.className='word-gap';el.appendChild(g);}
+    else{
+      token.split('').forEach(ch=>{
+        const d=document.createElement('div');
+        d.className=ch==='.'?'dot':'dash';
+        el.appendChild(d);
+      });
+      const g=document.createElement('div');g.className='letter-gap';el.appendChild(g);
+    }
+  });
+}
+
+async function playMorse(){
+  const morse=document.getElementById('morse-out').textContent;
+  if(!morse||morse==='Your morse code will appear here...') return;
+  await playMorseStr(morse, document.getElementById('morse-light'));
+}
+
+function stopMorse(){stopFlag=true;}
+
+async function playMorseStr(morse, lightEl){
+  stopFlag=false;
+  const ctx=getCtx();
+  const tokens=morse.split(' ');
+  for(const token of tokens){
+    if(stopFlag) break;
+    if(token==='/'){await sleep(baseUnit*7);continue;}
+    for(const ch of token){
+      if(stopFlag) break;
+      const dur=ch==='.'?baseUnit:baseUnit*3;
+      beep(ctx,dur);
+      if(lightEl){lightEl.classList.add('on');setTimeout(()=>lightEl.classList.remove('on'),dur);}
+      await sleep(dur+baseUnit);
+    }
+    await sleep(baseUnit*3);
+  }
+}
+
+function beep(ctx,ms){
+  try{
+    const o=ctx.createOscillator();
+    const g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);
+    o.frequency.value=650;
+    o.type='sine';
+    g.gain.setValueAtTime(0,ctx.currentTime);
+    g.gain.linearRampToValueAtTime(0.4,ctx.currentTime+0.005);
+    g.gain.linearRampToValueAtTime(0.4,ctx.currentTime+(ms-10)/1000);
+    g.gain.linearRampToValueAtTime(0,ctx.currentTime+ms/1000);
+    o.start(ctx.currentTime);
+    o.stop(ctx.currentTime+ms/1000);
+  }catch(e){}
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function decode(){
+  const raw=document.getElementById('morse-input').value.trim();
+  if(!raw){document.getElementById('decoded-out').textContent='Decoded text will appear here...';return;}
+  const words=raw.split('/');
+  const decoded=words.map(word=>{
+    return word.trim().split(' ').map(code=>{
+      const code2=code.replace(/[·•]/g,'.').replace(/[—–]/g,'-');
+      return REVERSE[code2]||'?';
+    }).join('');
+  }).join(' ');
+  document.getElementById('decoded-out').textContent=decoded;
+}
+
+// Reference grid
+function buildRef(){
+  const grid=document.getElementById('ref-grid');
+  Object.entries(MORSE).forEach(([char,code])=>{
+    const cell=document.createElement('div');
+    cell.className='ref-cell';
+    cell.innerHTML=`<div class="ref-char">${char}</div><div class="ref-morse">${code}</div>`;
+    grid.appendChild(cell);
+  });
+}
+buildRef();
+
+// Tab switching
+function showTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['translate','quiz','reference'].forEach(t=>document.getElementById('tab-'+t).style.display=t===id?'block':'none');
+  if(id==='quiz') initQuiz();
+}
+
+// QUIZ
+const QUIZ_LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+let quizMorse='';
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+function initQuiz(){qzScore=0;qzStreak=0;qzQ=0;nextQuizQ();}
+
+function nextQuizQ(){
+  qzQ++;
+  document.getElementById('qz-next').style.display='none';
+  const letter=QUIZ_LETTERS[Math.floor(Math.random()*QUIZ_LETTERS.length)];
+  qzAns=letter;
+  quizMorse=MORSE[letter];
+  document.getElementById('qz-morse').textContent=quizMorse;
+  document.getElementById('qz-q').textContent=qzQ;
+
+  // 4 choices: correct + 3 random wrong
+  const wrong=shuffle(QUIZ_LETTERS.filter(l=>l!==letter)).slice(0,3);
+  const choices=shuffle([letter,...wrong]);
+  const container=document.getElementById('qz-choices');
+  container.innerHTML='';
+  choices.forEach(c=>{
+    const btn=document.createElement('div');
+    btn.className='choice';
+    btn.textContent=c;
+    btn.onclick=()=>answerQuiz(btn,c);
+    container.appendChild(btn);
+  });
+}
+
+function answerQuiz(el,chosen){
+  document.querySelectorAll('#qz-choices .choice').forEach(c=>{
+    c.style.pointerEvents='none';
+    if(c.textContent===qzAns) c.classList.add('reveal');
+  });
+  if(chosen===qzAns){el.classList.add('correct');qzScore+=10;qzStreak++;}
+  else{el.classList.add('wrong');qzStreak=0;}
+  document.getElementById('qz-score').textContent=qzScore;
+  document.getElementById('qz-streak').textContent=qzStreak;
+  document.getElementById('qz-next').style.display='block';
+}
+
+async function playQuizMorse(){
+  await playMorseStr(quizMorse, document.getElementById('qz-light'));
+}
+</script>
+</body>
+</html>
